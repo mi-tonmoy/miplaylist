@@ -1,0 +1,222 @@
+:root {
+  /* Paper & ink */
+  --bg: #f4efe3;
+  --surface: #fbf7ed;
+  --elevated: #ece3d2;
+  --ink: #1b1811;
+  --muted: #6f6654;
+  --border: #dbcfb8;
+  --dot: #d8cbb1;
+  --shadow-ink: #1b1811;
+
+  /* Vermilion */
+  --primary: #b93d24;
+  --primary-hover: #9a2f19;
+  --primary-soft: #f6e2d8;
+  --primary-ink: #fff8ef;
+
+  /* Forest */
+  --accent: #1f4b3a;
+  --accent-soft: #dfe7dc;
+
+  --danger: #b23a2b;
+  --danger-soft: #f7ded8;
+  --danger-ink: #fff8ef;
+
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #121009;
+  --surface: #1a1710;
+  --elevated: #231f16;
+  --ink: #f4eddc;
+  --muted: #a79c85;
+  --border: #352f23;
+  --dot: #2e281d;
+  --shadow-ink: #514735;
+
+  --primary: #ff7350;
+  --primary-hover: #ff8a6c;
+  --primary-soft: #2c1a12;
+  --primary-ink: #170a05;
+
+  --accent: #8fd3b1;
+  --accent-soft: #18261f;
+
+  --danger: #f08a7c;
+  --danger-soft: #2d1714;
+  --danger-ink: #1b0a07;
+
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans), Inter, ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+/* Text inputs and textareas get the warm paper treatment by default */
+input,
+textarea,
+select {
+  color-scheme: inherit;
+}
+
+dialog::backdrop {
+  background: rgba(15, 12, 7, 0.58);
+  backdrop-filter: blur(4px);
+}
+
+dialog[open] {
+  animation: miplay-pop 160ms ease-out;
+}
+
+@keyframes miplay-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes miplay-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.miplay-toast {
+  animation: miplay-toast-in 180ms ease-out;
+}
+
+@keyframes miplay-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.miplay-fade-up {
+  animation: miplay-fade-up 500ms ease-out both;
+}
+
+.miplay-fade-up-delayed {
+  animation: miplay-fade-up 500ms ease-out 120ms both;
+}
+
+/* Dotted print texture used behind the hero and auth panel */
+.miplay-dots {
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.miplay-dots-fade {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 88%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 88%);
+}
+
+/* Marquee strip */
+.miplay-marquee {
+  overflow: hidden;
+}
+
+.miplay-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: miplay-marquee 34s linear infinite;
+}
+
+@keyframes miplay-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Slow rotating sticker */
+.miplay-spin-slow {
+  animation: miplay-spin 26s linear infinite;
+}
+
+@keyframes miplay-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Vinyl record */
+.miplay-disc {
+  background: repeating-radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 255, 255, 0.14) 0 1px,
+      transparent 1px 7px
+    ),
+    var(--ink);
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.player-shell iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
