@@ -32,13 +32,14 @@ through YouTube's official embedded player.
 - [Tailwind CSS Play CDN](https://tailwindcss.com/docs/installation/play-cdn) with
   CSS-variable theme tokens
 - Instrument Serif, Inter, and JetBrains Mono via `next/font`
-- [Prisma](https://www.prisma.io/) + SQLite
+- [Prisma](https://www.prisma.io/) + PostgreSQL
 - `bcryptjs` password hashing and `jose` JWT session cookies
 - `zod` validation and `lucide-react` icons
 
 ## Getting started
 
-Requirements: **Node.js 20+** and npm.
+Requirements: **Node.js 20+**, npm, and a PostgreSQL database (Neon, Supabase, or
+a local Postgres instance).
 
 ```bash
 npm install
@@ -46,19 +47,18 @@ npx prisma db push
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-The SQLite database is created at `prisma/dev.db`.
+Open [http://localhost:3000](http://localhost:3000). Point `DATABASE_URL` at your
+local or hosted Postgres before running `db push`.
 
 ### Environment
 
-Copy `.env.example` to `.env` if you need to recreate it:
+Copy `.env.example` to `.env` and fill it in:
 
 ```env
-DATABASE_URL="file:./dev.db"
+DATABASE_URL="postgresql://user:password@host/db?sslmode=require"
 AUTH_SECRET="replace-with-a-long-random-secret"
 
-# Optional
+# Optional locally; Vercel sets the public URL automatically
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 RESEND_API_KEY=""
 EMAIL_FROM="MiPlaylist <onboarding@resend.dev>"
@@ -74,12 +74,12 @@ Set `RESEND_API_KEY` (and optionally `EMAIL_FROM`) to deliver them through
 [Resend](https://resend.com/). Without a key, MiPlaylist logs the link to the server
 console and, in development, shows a **Local development** panel with a copyable
 link on the forgot-password screen. Set `NEXT_PUBLIC_APP_URL` when the app runs
-behind a proxy so reset links point at the public host.
+behind a proxy so reset links point at the public host. On Vercel, the app falls
+back to `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` automatically.
 
 Reset tokens are single-use, expire after 60 minutes, and requesting a new link
-invalidates older ones. A successful reset signs the browser in automatically.
-Existing sessions on other devices are not revoked yet — sign out there manually
-after changing a compromised password.
+invalidates older ones. A successful reset updates `passwordChangedAt`, signs the
+browser in automatically, and invalidates sessions on every other device.
 
 ### Scripts
 
@@ -88,8 +88,28 @@ after changing a compromised password.
 | `npm run dev` | Start the development server |
 | `npm run build` | Production build |
 | `npm start` | Run the production build |
-| `npm run db:push` | Sync the Prisma schema to SQLite |
+| `npm run db:push` | Sync the Prisma schema to Postgres |
 | `npm run db:generate` | Regenerate the Prisma client |
+
+## Deployment (Vercel)
+
+The project is set up for Vercel + hosted Postgres:
+
+1. Create a Postgres database (Neon is free) and copy its connection string.
+2. Push the schema once: `DATABASE_URL="..." npx prisma db push`.
+3. Add these environment variables in **Vercel → Project → Settings → Environment
+   Variables** for Production, Preview, and Development:
+   - `DATABASE_URL` — pooled Postgres connection string
+   - `AUTH_SECRET` — long random value (`openssl rand -base64 48`)
+   - `RESEND_API_KEY` — from [resend.com/api-keys](https://resend.com/api-keys)
+   - `EMAIL_FROM` — a verified sender, e.g. `MiPlaylist <reset@yourdomain.com>`
+   - `NEXT_PUBLIC_APP_URL` — `https://<project>.vercel.app` (optional; inferred)
+4. Deploy. `postinstall` runs `prisma generate`, and the Prisma data source is
+   already PostgreSQL, so serverless functions work out of the box.
+
+Without a verified Resend domain, `onboarding@resend.dev` only delivers to the
+email that owns the Resend account — verify a domain before real users reset
+passwords.
 
 ## Routes
 
@@ -143,7 +163,8 @@ Private, removed, or invalid videos are rejected with a friendly message.
   runtime. It is great for quick iteration, but Tailwind recommends a compiled
   build for production. Switching later only requires adding Tailwind via npm
   and removing the CDN scripts/config block; all classes stay the same.
-- **Deployment:** SQLite is ideal for local use. For a serverless host such as
-  Vercel, switch the Prisma datasource to PostgreSQL or Turso.
+- **Deployment:** production uses hosted PostgreSQL (Neon/Vercel Postgres) with
+  Prisma; SQLite is no longer supported because serverless filesystems are
+  ephemeral.
 - MiPlaylist is not affiliated with YouTube. Respect YouTube's terms when saving
   and embedding content.

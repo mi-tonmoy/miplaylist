@@ -28,8 +28,24 @@ export async function sendPasswordResetEmail({
   if (!apiKey) return false;
 
   const from = process.env.EMAIL_FROM ?? DEFAULT_FROM;
-  const safeName = escapeHtml(name.split(" ")[0] || "there");
+  const firstName = (name.split(" ")[0] || "there").trim();
+  const safeName = escapeHtml(firstName);
   const safeUrl = escapeHtml(url);
+
+  const text = [
+    `Hi ${firstName},`,
+    "",
+    "Someone requested a new password for your MiPlaylist account.",
+    "Use the link below to choose a new one. It works once and expires in",
+    `${expiresInMinutes} minutes.`,
+    "",
+    url,
+    "",
+    "If you didn't request this, you can safely ignore this email.",
+    "Your current password stays the same.",
+    "",
+    "— MiPlaylist",
+  ].join("\n");
 
   const html = `
   <!doctype html>
@@ -86,6 +102,7 @@ export async function sendPasswordResetEmail({
         to: [to],
         subject: "Reset your MiPlaylist password",
         html,
+        text,
       }),
     });
 

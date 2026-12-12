@@ -40,11 +40,11 @@ export async function registerAction(
 
   const passwordHash = await bcrypt.hash(password, 10);
 
-  let user: { id: string };
+  let user: { id: string; passwordChangedAt: Date };
   try {
     user = await prisma.user.create({
       data: { name, email, passwordHash },
-      select: { id: true },
+      select: { id: true, passwordChangedAt: true },
     });
   } catch {
     return {
@@ -52,7 +52,7 @@ export async function registerAction(
     };
   }
 
-  await setSessionCookie(user.id);
+  await setSessionCookie(user.id, false, user.passwordChangedAt);
   redirect("/dashboard");
 }
 
@@ -82,7 +82,7 @@ export async function loginAction(
     return { error: "Incorrect email or password." };
   }
 
-  await setSessionCookie(user.id, remember);
+  await setSessionCookie(user.id, remember, user.passwordChangedAt);
   redirect("/dashboard");
 }
 

@@ -23,8 +23,16 @@ const GENERIC_MESSAGE =
   "If an account exists for that email, a reset link is on its way.";
 
 async function getBaseUrl(): Promise<string> {
-  const configured = process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_URL;
+  const configured =
+    process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_URL;
   if (configured) return configured.replace(/\/+$/, "");
+
+  // Vercel injects these automatically; they are the safest default in prod.
+  const vercelHost =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+  if (vercelHost) {
+    return `https://${vercelHost.replace(/\/+$/, "")}`;
+  }
 
   const headerList = await headers();
   const host =
@@ -61,6 +69,11 @@ export async function requestPasswordResetAction(
   if (!user) {
     return { success: GENERIC_MESSAGE };
   }
+
+  // Housekeeping: drop tokens that can no longer be used.
+  await prisma.passwordResetToken.deleteMany({
+    where: { expiresAt: { lt: new Date() } },
+  });
 
   const latestToken = await prisma.passwordResetToken.findFirst({
     where: { userId: user.id, usedAt: null },
@@ -143,22 +156,24 @@ export async function resetPasswordAction(
   }
 
   const passwordHash = await bcrypt.hash(parsed.data.password, 10);
+  const passwordChangedAt = new Date();
 
   await prisma.$transaction([
     prisma.user.update({
       where: { id: record.userId },
-      data: { passwordHash },
+      data: { passwordHash, passwordChangedAt },
     }),
     prisma.passwordResetToken.update({
       where: { id: record.id },
-      data: { usedAt: new Date() },
+      data: { usedAt: passwordChangedAt },
     }),
     prisma.passwordResetToken.deleteMany({
       where: { userId: record.userId, id: { not: record.id } },
     }),
   ]);
 
-  // Sign the person in with their fresh password.
-  await setSessionCookie(record.userId);
+  // Sign the person in with their fresh password; the updated timestamp also
+  // invalidates every other session issued before this reset.
+  await setSessionCookie(record.userId, false, passwordChangedAt);
   redirect("/dashboard");
 }
